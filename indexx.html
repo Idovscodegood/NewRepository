@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>购物车系统</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; padding: 0; background: #f4f6f8; }
+    header { background: #2f80ed; color: #fff; padding: 16px; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+    .card { background: #fff; border-radius: 10px; box-shadow: 0 2px 12px rgba(0,0,0,.08); padding: 18px; margin-bottom: 16px; }
+    .grid { display: grid; gap: 16px; }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .button { background: #2f80ed; color: white; border: none; padding: 10px 16px; border-radius: 6px; cursor: pointer; }
+    .button.secondary { background: #828282; }
+    .button.danger { background: #eb5757; }
+    input, select, textarea { width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #dcdcdc; margin-top: 6px; }
+    .nav { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 24px; }
+    .nav button { flex: 1 0 auto; }
+    .product-list { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .product-card { border: 1px solid #e0e0e0; padding: 16px; border-radius: 10px; background: #fff; display: flex; flex-direction: column; }
+    .product-image { width: 100%; height: 200px; object-fit: cover; border-radius: 8px; margin-bottom: 12px; background: #f0f0f0; }
+    .product-info { flex: 1; }
+    .product-card h3 { margin: 0 0 8px 0; font-size: 16px; }
+    .product-card p { margin: 4px 0; font-size: 14px; color: #666; }
+    .product-price { font-size: 18px; font-weight: bold; color: #2f80ed; margin: 8px 0; }
+    .product-stock { font-size: 12px; color: #999; }
+    .badge { display: inline-block; padding: 5px 10px; border-radius: 999px; background: #2d9cdb; color: white; font-size: 12px; }
+    pre { white-space: pre-wrap; word-break: break-word; }
+    @keyframes scroll {
+      0% { transform: translateX(100%); }
+      100% { transform: translateX(-100%); }
+    }
+    @keyframes scroll-reverse {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+    @keyframes scroll-reverse {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1>购物车演示系统</h1>
+      <p>包含注册/登录、商品搜索、购物车管理、管理员商品 CRUD 和用户购物车概览。</p>
+    </div>
+  </header>
+  <div class="container" id="root"></div>
+
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/babel-standalone@6.26.0/babel.min.js"></script>
+  <script type="text/babel">
+    const { useState, useEffect, useCallback } = React;
+
+    // ============ UTILITIES ============
+    const validation = {
+      username: (u) => u && u.trim().length >= 3 ? null : "用户名至少3字符",
+      password: (p) => p && p.length >= 6 ? null : "密码至少6字符",
+      email: (e) => !e || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) ? null : "邮箱格式无效",
+      positiveNumber: (n, fieldName = "数值") => {
+        const num = Number(n);
+        return !isNaN(num) && num > 0 ? null : `${fieldName}必须大于0`;
+      }
+    };
+
+    const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+    // ============ API CLIENT ============
+    class ApiClient {
+      constructor() {
+        this.timeout = 8000;
+      }
+
+      async fetch(url, options = {}) {
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), this.timeout);
+          
+          const response = await fetch(url, { ...options, signal: controller.signal });
+          clearTimeout(timeoutId);
+          
+          if (!response.ok) {
+            const error = await response.json();
+            throw new Error(error.message || `HTTP ${response.status}`);
+          }
+          return await response.json();
+        } catch (err) {
+          if (err.name === 'AbortError') throw new Error("请求超时，请检查网络连接");
+          throw err;
+        }
+      }
+
+      register(body) {
+        return this.fetch('/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+      }
+
+      login(body) {
+        return this.fetch('/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+      }
+
+      profile(token) {
+        return this.fetch('/profile', { headers: { 'Authorization': 'Bearer ' + token } });
+      }
+
+      products() {
+        return this.fetch('/products');
+      }
+
+      searchProducts(query) {
+        return this.fetch('/products/search?query=' + encodeURIComponent(query));
+      }
+
+      addCart(token, body) {
+        return this.fetch('/cart/add', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify(body)
+        });
+      }
+
+      getCart(token) {
+        return this.fetch('/cart', { headers: { 'Authorization': 'Bearer ' + token } });
+      }
+
+      updateCart(token, body) {
+        return this.fetch('/cart/update', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify(body)
+        });
+      }
+
+      removeCart(token, body) {
+        return this.fetch('/cart/remove', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify(body)
+        });
+      }
+
+      adminCarts(token) {
+        return this.fetch('/admin/carts', { headers: { 'Authorization': 'Bearer ' + token } });
+      }
+
+      createProduct(token, body) {
+        return this.fetch('/products', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify(body)
+        });
+      }
+
+      updateProduct(token, id, body) {
+        return this.fetch('/products/' + id, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify(body)
+        });
+      }
+
+      deleteProduct(token, id) {
+        return this.fetch('/products/' + id, {
+          method: 'DELETE',
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+      }
+    }
+
+    const api = new ApiClient();
+
+    // ============ REUSABLE COMPONENTS ============
+    
+    function Loading() {
+      return <div style={{ textAlign: 'center', padding: '20px' }}>
+        <p>加载中...</p>
+        <div style={{ display: 'inline-block', borderRadius: '50%', border: '3px solid #2f80ed', borderTop: '3px solid transparent', width: '30px', height: '30px', animation: 'spin 0.6s linear infinite' }} />
+      </div>;
+    }
+
+    function ErrorBoundary({ message, onRetry }) {
+      return <div className="card" style={{ background: '#ffe0e0', borderLeft: '4px solid #eb5757' }}>
+        <h3 style={{ color: '#eb5757', margin: '0 0 10px 0' }}>⚠️ 错误</h3>
+        <p>{message}</p>
+        {onRetry && <button className="button" onClick={onRetry} style={{ marginRight: '10px' }}>重试</button>}
+        <button className="button secondary" onClick={() => window.location.reload()}>刷新页面</button>
+      </div>;
+    }
+
+    function ProductCard({ product, onAddCart, onEdit, onDelete, showAdmin }) {
+      const [isLoading, setIsLoading] = useState(false);
+
+      const handleAdd = async () => {
+        setIsLoading(true);
+        try {
+          await onAddCart(product.id, 1);
+        } finally {
+          setIsLoading(false);
+        }
+      };
+
+      return <div className="product-card">
+        {product.image && <img src={product.image} alt={product.name} className="product-image" />}
+        <div className="product-info">
+          <h3>{product.name}</h3>
+          <p className="product-price">¥{product.price.toFixed(2)}</p>
+          <p className="product-stock">库存: {product.stock > 0 ? product.stock : <span style={{color: '#eb5757'}}>缺货</span>}</p>
+        </div>
+        <button className="button" style={{ marginTop: 'auto', width: '100%' }} onClick={handleAdd} disabled={isLoading || product.stock === 0}>
+          {isLoading ? '添加中...' : product.stock === 0 ? '缺货' : '加入购物车'}
+        </button>
+        {showAdmin && (
+          <div style={{ marginTop: 10, display: 'flex', gap: 8 }}>
+            <button className="button secondary" style={{ flex: 1 }} onClick={() => onEdit(product.id)}>编辑</button>
+            <button className="button danger" style={{ flex: 1 }} onClick={() => onDelete(product.id)}>删除</button>
+          </div>
+        )}
+      </div>;
+    }
+
+    function CartItemRow({ item, onUpdate, onRemove }) {
+      const [isLoading, setIsLoading] = useState(false);
+
+      const handleQuantityChange = async (newQty) => {
+        if (newQty < 1) return;
+        setIsLoading(true);
+        try {
+          await onUpdate(item.productId, newQty);
+        } finally {
+          setIsLoading(false);
+        }
+      };
+
+      return <div className="card grid grid-cols-2" style={{ alignItems: 'center' }}>
+        <div>
+          <h3>{item.productName}</h3>
+          <p>单价: ¥{item.price.toFixed(2)}</p>
+          <p style={{ fontSize: '14px', color: '#666' }}>小计: ¥{(item.price * item.quantity).toFixed(2)}</p>
+        </div>
+        <div>
+          <label>数量</label>
+          <input 
+            type="number" 
+            value={item.quantity} 
+            min="1" 
+            max={item.stock}
+            onChange={(e) => handleQuantityChange(Number(e.target.value))}
+            disabled={isLoading}
+          />
+          <button className="button danger" style={{ marginTop: 10, width: '100%' }} onClick={() => onRemove(item.productId)} disabled={isLoading}>
+            {isLoading ? '移除中...' : '移除'}
+          </button>
+        </div>
+      </div>;
+    }
+
+    function CartOverview({ carts }) {
+      return carts.length === 0 ? (
+        <div className="card"><p>暂无购物车数据。</p></div>
+      ) : carts.map(userCart => (
+        <div key={userCart.username} className="card" style={{ marginBottom: '15px', border: '2px solid #2f80ed' }}>
+          <h4 style={{ color: '#2f80ed', marginTop: 0 }}>用户: {userCart.username}</h4>
+          {userCart.items.length === 0 ? (
+            <p>购物车为空</p>
+          ) : (
+            <div>
+              {userCart.items.map(item => (
+                <div key={item.productId} style={{ padding: '8px 0', borderBottom: '1px solid #eee' }}>
+                  <p style={{ margin: '4px 0' }}>
+                    <strong>{item.name}</strong> × {item.quantity} = ¥{(item.price * item.quantity).toFixed(2)}
+                  </p>
+                </div>
+              ))}
+              <div style={{ marginTop: '10px', paddingTop: '10px', borderTop: '2px solid #2f80ed' }}>
+                <strong>总计: ¥{userCart.items.reduce((sum, item) => sum + item.price * item.quantity, 0).toFixed(2)}</strong>
+              </div>
+            </div>
+          )}
+        </div>
+      ));
+    }
+
+    // ============ MAIN APP ============
+    function App() {
+      const [state, setState] = useState({
+        token: '',
+        username: '',
+        role: '',
+        view: 'home',
+        products: [],
+        search: '',
+        cart: [],
+        adminCarts: [],
+        message: '请先登录或注册。',
+        loading: false,
+        error: null
+      });
+
+      const [authForm, setAuthForm] = useState({ loginUser: '', loginPass: '', regUser: '', regPass: '' });
+      const [newProduct, setNewProduct] = useState({ name: '', description: '', price: '', stock: '' });
+
+      // Load products on mount
+      useEffect(() => {
+        loadProducts();
+      }, []);
+
+      // Load user data after login
+      useEffect(() => {
+        if (state.token) {
+          loadCart();
+          if (state.role === 'admin') {
+            loadAdminCarts();
+          }
+        }
+      }, [state.token, state.role]);
+
+      const setMessage = (msg, isError = false) => {
+        setState(prev => ({ ...prev, message: msg, error: isError ? msg : null }));
+        setTimeout(() => setState(prev => ({ ...prev, message: '', error: null })), 5000);
+      };
+
+      const loadProducts = useCallback(async (query = '') => {
+        setState(prev => ({ ...prev, loading: true, error: null }));
+        try {
+          const data = query ? await api.searchProducts(query) : await api.products();
+          setState(prev => ({ ...prev, products: Array.isArray(data) ? data : [], loading: false }));
+        } catch (err) {
+          setState(prev => ({ ...prev, error: err.message, products: [], loading: false }));
+          setMessage(`加载商品失败: ${err.message}`, true);
+        }
+      }, []);
+
+      const loadCart = useCallback(async () => {
+        if (!state.token) return;
+        try {
+          const data = await api.getCart(state.token);
+          setState(prev => ({ ...prev, cart: Array.isArray(data) ? data : [] }));
+        } catch (err) {
+          console.error("加载购物车失败：", err);
+          setState(prev => ({ ...prev, cart: [] }));
+          setMessage(`购物车加载失败: ${err.message}`, true);
+        }
+      }, [state.token]);
+
+      const loadAdminCarts = useCallback(async () => {
+        if (!state.token || state.role !== 'admin') return;
+        try {
+          const data = await api.adminCarts(state.token);
+          setState(prev => ({ ...prev, adminCarts: Array.isArray(data) ? data : [] }));
+        } catch (err) {
+          console.error("加载管理员购物车失败：", err);
+          setState(prev => ({ ...prev, adminCarts: [] }));
+        }
+      }, [state.token, state.role]);
+
+      const handleRegister = async () => {
+        const userErr = validation.username(authForm.regUser);
+        if (userErr) return setMessage(userErr, true);
+        const passErr = validation.password(authForm.regPass);
+        if (passErr) return setMessage(passErr, true);
+
+        setState(prev => ({ ...prev, loading: true }));
+        try {
+          const data = await api.register({ username: authForm.regUser.trim(), password: authForm.regPass });
+          setState(prev => ({ ...prev, loading: false }));
+          if (data.success) {
+            setMessage('注册成功！请登录。');
+            setAuthForm({ ...authForm, regUser: '', regPass: '' });
+          } else {
+            setMessage(data.message || '注册失败', true);
+          }
+        } catch (err) {
+          setState(prev => ({ ...prev, loading: false }));
+          setMessage(`注册错误: ${err.message}`, true);
+        }
+      };
+
+      const handleLogin = async () => {
+        const userErr = validation.username(authForm.loginUser);
+        if (userErr) return setMessage(userErr, true);
+        if (!authForm.loginPass) return setMessage('密码不能为空', true);
+
+        setState(prev => ({ ...prev, loading: true }));
+        try {
+          const data = await api.login({ username: authForm.loginUser.trim(), password: authForm.loginPass });
+          setState(prev => ({ ...prev, loading: false }));
+          if (data.token) {
+            setState(prev => ({
+              ...prev,
+              token: data.token,
+              username: data.username,
+              role: data.role,
+              view: 'products'
+            }));
+            setMessage('登录成功！');
+            setAuthForm({ loginUser: '', loginPass: '', regUser: '', regPass: '' });
+          } else {
+            setMessage(data.message || '登录失败', true);
+          }
+        } catch (err) {
+          setState(prev => ({ ...prev, loading: false }));
+          setMessage(`登录错误: ${err.message}`, true);
+        }
+      };
+
+      const handleSearch = useCallback((value) => {
+        setState(prev => ({ ...prev, search: value }));
+        loadProducts(value);
+      }, [loadProducts]);
+
+      const addToCart = async (productId, quantity) => {
+        if (!state.token) {
+          setMessage('请先登录再加入购物车。', true);
+          return;
+        }
+        try {
+          const data = await api.addCart(state.token, { productId, quantity });
+          setMessage(data.message || '已加入购物车');
+          await loadCart();
+        } catch (err) {
+          setMessage(`加入购物车失败: ${err.message}`, true);
+        }
+      };
+
+      const updateCartItem = async (productId, quantity) => {
+        if (quantity < 1) return;
+        try {
+          const data = await api.updateCart(state.token, { productId, quantity });
+          setMessage(data.message || '购物车已更新');
+          await loadCart();
+        } catch (err) {
+          setMessage(`更新购物车失败: ${err.message}`, true);
+        }
+      };
+
+      const removeCartItem = async (productId) => {
+        if (!confirm('确认移除该商品？')) return;
+        try {
+          const data = await api.removeCart(state.token, { productId });
+          setMessage(data.message || '商品已移除');
+          await loadCart();
+        } catch (err) {
+          setMessage(`移除商品失败: ${err.message}`, true);
+        }
+      };
+
+      const createProduct = async () => {
+        const nameErr = !newProduct.name ? "商品名称不能为空" : null;
+        const priceErr = validation.positiveNumber(newProduct.price, "价格");
+        const stockErr = validation.positiveNumber(newProduct.stock, "库存");
+        
+        if (nameErr || priceErr || stockErr) {
+          return setMessage(nameErr || priceErr || stockErr, true);
+        }
+
+        setState(prev => ({ ...prev, loading: true }));
+        try {
+          const data = await api.createProduct(state.token, {
+            name: newProduct.name,
+            description: newProduct.description,
+            price: Number(newProduct.price),
+            stock: Number(newProduct.stock)
+          });
+          setState(prev => ({ ...prev, loading: false }));
+          if (data.success) {
+            setMessage('商品已添加');
+            setNewProduct({ name: '', description: '', price: '', stock: '' });
+            await loadProducts(state.search);
+          }
+        } catch (err) {
+          setState(prev => ({ ...prev, loading: false }));
+          setMessage(`添加商品失败: ${err.message}`, true);
+        }
+      };
+
+      const updateProduct = async (id) => {
+        const name = prompt('请输入新名称');
+        if (!name) return;
+        const description = prompt('请输入新描述（留空则保持不变）') || undefined;
+        const price = prompt('请输入新价格（留空则保持不变）');
+        const stock = prompt('请输入新库存（留空则保持不变）');
+
+        const updates = { ...(name && { name }), description };
+        if (price) {
+          const priceErr = validation.positiveNumber(price, "价格");
+          if (priceErr) return setMessage(priceErr, true);
+          updates.price = price;
+        }
+        if (stock) {
+          const stockErr = validation.positiveNumber(stock, "库存");
+          if (stockErr) return setMessage(stockErr, true);
+          updates.stock = stock;
+        }
+
+        try {
+          const data = await api.updateProduct(state.token, id, updates);
+          if (data.success) {
+            setMessage('商品已更新');
+            await loadProducts(state.search);
+          }
+        } catch (err) {
+          setMessage(`更新商品失败: ${err.message}`, true);
+        }
+      };
+
+      const deleteProduct = async (id) => {
+        if (!confirm('确认删除该商品？')) return;
+        try {
+          const data = await api.deleteProduct(state.token, id);
+          setMessage(data.message || '商品已删除');
+          await loadProducts(state.search);
+        } catch (err) {
+          setMessage(`删除商品失败: ${err.message}`, true);
+        }
+      };
+
+      const logout = () => {
+        setState(prev => ({
+          ...prev,
+          token: '',
+          username: '',
+          role: '',
+          view: 'home',
+          cart: [],
+          adminCarts: [],
+          message: '已登出'
+        }));
+      };
+
+      const renderProducts = () => (
+        <div>
+          <div className="card">
+            <h2>商品目录</h2>
+            <input placeholder="搜索商品名称或描述" value={state.search} onChange={(e) => handleSearch(e.target.value)} />
+          </div>
+          {state.loading && <Loading />}
+          {state.error && <ErrorBoundary message={state.error} onRetry={() => loadProducts(state.search)} />}
+          {state.products.length === 0 && !state.loading && !state.error && <div className="card"><p>未找到商品。</p></div>}
+          <div className="product-list">
+            {state.products.map(product => (
+              <ProductCard 
+                key={product.id} 
+                product={product} 
+                onAddCart={addToCart}
+                onEdit={updateProduct}
+                onDelete={deleteProduct}
+                showAdmin={state.role === 'admin'}
+              />
+            ))}
+          </div>
+        </div>
+      );
+
+      const renderCart = () => {
+        const total = state.cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+        return <div>
+          <div className="card"><h2>我的购物车</h2></div>
+          {state.cart.length === 0 ? (
+            <div className="card"><p>购物车为空。</p></div>
+          ) : (
+            <>
+              {state.cart.map(item => (
+                <CartItemRow 
+                  key={item.productId} 
+                  item={item} 
+                  onUpdate={updateCartItem}
+                  onRemove={removeCartItem}
+                />
+              ))}
+              <div className="card"><h3>总计: ¥{total.toFixed(2)}</h3></div>
+            </>
+          )}
+        </div>;
+      };
+
+      const renderProfile = () => (
+        <div>
+          <div className="card">
+            <h2>个人资料</h2>
+            <p><strong>用户名:</strong> {state.username}</p>
+            <p><strong>角色:</strong> {state.role === 'admin' ? '管理员' : '普通用户'}</p>
+            <button className="button secondary" onClick={() => setState(prev => ({ ...prev, view: 'products' }))} style={{ marginRight: '10px' }}>返回商品</button>
+            <button className="button danger" onClick={logout}>登出</button>
+          </div>
+
+          {state.role === 'admin' && (
+            <div className="card">
+              <h3>所有用户购物车概览</h3>
+              {state.loading ? <Loading /> : <CartOverview carts={state.adminCarts} />}
+            </div>
+          )}
+        </div>
+      );
+
+      const renderAdmin = () => (
+        <div>
+          <div className="card">
+            <h2>管理员面板</h2>
+            <p>管理商品和查看所有用户购物车。</p>
+          </div>
+          <div className="card grid grid-cols-2">
+            <div>
+              <h3>新增商品</h3>
+              <input placeholder="名称*" value={newProduct.name} onChange={(e) => setNewProduct(prev => ({ ...prev, name: e.target.value }))} />
+              <textarea placeholder="描述" value={newProduct.description} onChange={(e) => setNewProduct(prev => ({ ...prev, description: e.target.value }))} />
+              <input placeholder="价格*" type="number" min="0" value={newProduct.price} onChange={(e) => setNewProduct(prev => ({ ...prev, price: e.target.value }))} />
+              <input placeholder="库存*" type="number" min="0" value={newProduct.stock} onChange={(e) => setNewProduct(prev => ({ ...prev, stock: e.target.value }))} />
+              <button className="button" onClick={createProduct} disabled={state.loading}>{state.loading ? '添加中...' : '添加商品'}</button>
+            </div>
+            <div>
+              <h3>所有用户购物车</h3>
+              {state.loading ? <Loading /> : <CartOverview carts={state.adminCarts} />}
+            </div>
+          </div>
+        </div>
+      );
+
+      const renderHome = () => {
+        const watches = ['Rolex', 'Omega', 'Tag Heuer', 'Cartier'];
+        const bags = ['Gucci', 'Louis Vuitton', 'Chanel', 'Prada'];
+        const books = ['Harry Potter', 'Lord of the Rings', 'To Kill a Mockingbird', '1984'];
+
+        const renderMarquee = (words, delay, reverse = false) => (
+          <div style={{ overflow: 'hidden', whiteSpace: 'nowrap', marginBottom: '40px', height: '80px', position: 'relative' }}>
+            <div style={{ display: 'inline-block', animation: `${reverse ? 'scroll-reverse' : 'scroll'} ${delay}s linear infinite`, fontSize: '72px', fontWeight: 'bold' }}>
+              {[...words, ...words].map((word, index) => (
+                <span key={index} style={{ marginRight: '100px', color: index % 2 === 0 ? 'black' : 'white', textShadow: index % 2 === 0 ? 'none' : '3px 3px 6px rgba(0,0,0,0.8)' }}>
+                  {word}
+                </span>
+              ))}
+            </div>
+          </div>
+        );
+
+        return <div style={{ minHeight: '100vh', background: 'linear-gradient(to bottom, black, #008080)', padding: '20px' }}>
+          {renderMarquee(watches, 50)}
+          {renderMarquee(bags, 60, true)}
+          {renderMarquee(books, 70)}
+          
+          <div style={{ marginTop: '40px', display: 'flex', justifyContent: 'center', gap: '40px', flexWrap: 'wrap' }}>
+            <div style={{ background: 'rgba(255, 255, 255, 0.9)', padding: '20px', borderRadius: '10px', width: '300px' }}>
+              <h3 style={{ color: 'black', marginTop: 0 }}>注册</h3>
+              <input placeholder="用户名 (3字符以上)" value={authForm.regUser} onChange={(e) => setAuthForm(prev => ({ ...prev, regUser: e.target.value }))} style={{ width: '100%', padding: '10px', marginBottom: '10px', borderRadius: '5px', border: '1px solid #ccc', boxSizing: 'border-box' }} />
+              <input type="password" placeholder="密码 (6字符以上)" value={authForm.regPass} onChange={(e) => setAuthForm(prev => ({ ...prev, regPass: e.target.value }))} style={{ width: '100%', padding: '10px', marginBottom: '10px', borderRadius: '5px', border: '1px solid #ccc', boxSizing: 'border-box' }} />
+              <button className="button" onClick={handleRegister} disabled={state.loading} style={{ width: '100%', background: '#2f80ed', color: 'white', border: 'none', padding: '10px', borderRadius: '5px', cursor: 'pointer' }}>
+                {state.loading ? '注册中...' : '注册'}
+              </button>
+            </div>
+            <div style={{ background: 'rgba(255, 255, 255, 0.9)', padding: '20px', borderRadius: '10px', width: '300px' }}>
+              <h3 style={{ color: 'black', marginTop: 0 }}>登录</h3>
+              <input placeholder="用户名" value={authForm.loginUser} onChange={(e) => setAuthForm(prev => ({ ...prev, loginUser: e.target.value }))} style={{ width: '100%', padding: '10px', marginBottom: '10px', borderRadius: '5px', border: '1px solid #ccc', boxSizing: 'border-box' }} />
+              <input type="password" placeholder="密码" value={authForm.loginPass} onChange={(e) => setAuthForm(prev => ({ ...prev, loginPass: e.target.value }))} style={{ width: '100%', padding: '10px', marginBottom: '10px', borderRadius: '5px', border: '1px solid #ccc', boxSizing: 'border-box' }} />
+              <button className="button" onClick={handleLogin} disabled={state.loading} style={{ width: '100%', background: '#2f80ed', color: 'white', border: 'none', padding: '10px', borderRadius: '5px', cursor: 'pointer' }}>
+                {state.loading ? '登录中...' : '登录'}
+              </button>
+            </div>
+          </div>
+          
+          <div style={{ marginTop: '20px', textAlign: 'center', color: 'white', fontSize: '16px' }}>
+            <strong>提示:</strong> 管理员账号: <code>admin</code> / <code>admin123</code><br/>
+            {state.message && <span style={{ background: state.error ? '#eb5757' : '#2f80ed', padding: '8px 12px', borderRadius: '4px', display: 'inline-block', marginTop: '10px' }}>{state.message}</span>}
+          </div>
+        </div>;
+      };
+
+      return <div>
+        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+        <div className="nav">
+          <button className="button" onClick={() => setState(prev => ({ ...prev, view: 'home' }))}>首页</button>
+          <button className="button" onClick={() => setState(prev => ({ ...prev, view: 'products' }))}>商品</button>
+          <button className="button" onClick={() => setState(prev => ({ ...prev, view: 'cart' }))}>购物车</button>
+          <button className="button" onClick={() => setState(prev => ({ ...prev, view: 'profile' }))}>资料</button>
+          {state.role === 'admin' && <button className="button" onClick={() => setState(prev => ({ ...prev, view: 'admin' }))}>管理</button>}
+        </div>
+
+        {state.view === 'home' && renderHome()}
+        {state.view === 'products' && renderProducts()}
+        {state.view === 'cart' && renderCart()}
+        {state.view === 'admin' && state.role === 'admin' && renderAdmin()}
+        {state.view === 'profile' && renderProfile()}
+      </div>;
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
