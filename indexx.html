@@ -2,51 +2,278 @@
 <html>
 <head>
   <meta charset="UTF-8">
-  <title>购物车系统</title>
+  <title>Shopping Cart System</title>
   <style>
-    body { font-family: Arial, sans-serif; margin: 0; padding: 0; background: #f4f6f8; }
-    header { background: #2f80ed; color: #fff; padding: 16px; }
-    .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
-    .card { background: #fff; border-radius: 10px; box-shadow: 0 2px 12px rgba(0,0,0,.08); padding: 18px; margin-bottom: 16px; }
-    .grid { display: grid; gap: 16px; }
-    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .button { background: #2f80ed; color: white; border: none; padding: 10px 16px; border-radius: 6px; cursor: pointer; }
-    .button.secondary { background: #828282; }
-    .button.danger { background: #eb5757; }
-    input, select, textarea { width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #dcdcdc; margin-top: 6px; }
-    .nav { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 24px; }
-    .nav button { flex: 1 0 auto; }
-    .product-list { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
-    .product-card { border: 1px solid #e0e0e0; padding: 16px; border-radius: 10px; background: #fff; display: flex; flex-direction: column; }
-    .product-image { width: 100%; height: 200px; object-fit: cover; border-radius: 8px; margin-bottom: 12px; background: #f0f0f0; }
-    .product-info { flex: 1; }
-    .product-card h3 { margin: 0 0 8px 0; font-size: 16px; }
-    .product-card p { margin: 4px 0; font-size: 14px; color: #666; }
-    .product-price { font-size: 18px; font-weight: bold; color: #2f80ed; margin: 8px 0; }
-    .product-stock { font-size: 12px; color: #999; }
-    .badge { display: inline-block; padding: 5px 10px; border-radius: 999px; background: #2d9cdb; color: white; font-size: 12px; }
-    pre { white-space: pre-wrap; word-break: break-word; }
+    * { box-sizing: border-box; }
+    body { 
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+      margin: 0; 
+      padding: 0; 
+      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+      min-height: 100vh;
+    }
+    
+    .container { 
+      max-width: 1200px; 
+      margin: 0 auto; 
+      padding: 20px; 
+    }
+
+    .nav {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 30px;
+      position: sticky;
+      top: 0;
+      background: linear-gradient(135deg, rgba(47, 128, 237, 0.95) 0%, rgba(45, 156, 219, 0.95) 100%);
+      padding: 16px 20px;
+      border-radius: 12px;
+      box-shadow: 0 8px 32px rgba(47, 128, 237, 0.2);
+      z-index: 100;
+      backdrop-filter: blur(10px);
+    }
+
+    .nav button {
+      flex: 1 0 auto;
+      min-width: 100px;
+      padding: 12px 20px;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+
+    .button {
+      background: linear-gradient(135deg, #2f80ed 0%, #2d9cdb 100%);
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 15px rgba(47, 128, 237, 0.3);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 25px rgba(47, 128, 237, 0.5);
+    }
+
+    .button:active {
+      transform: translateY(0);
+      box-shadow: 0 2px 10px rgba(47, 128, 237, 0.3);
+    }
+
+    .button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .button.secondary {
+      background: linear-gradient(135deg, #828282 0%, #626262 100%);
+      box-shadow: 0 4px 15px rgba(130, 130, 130, 0.3);
+    }
+
+    .button.secondary:hover {
+      box-shadow: 0 6px 25px rgba(130, 130, 130, 0.5);
+    }
+
+    .button.danger {
+      background: linear-gradient(135deg, #eb5757 0%, #d93f3f 100%);
+      box-shadow: 0 4px 15px rgba(235, 87, 87, 0.3);
+    }
+
+    .button.danger:hover {
+      box-shadow: 0 6px 25px rgba(235, 87, 87, 0.5);
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 12px;
+      box-shadow: 0 8px 32px rgba(31, 38, 135, 0.15);
+      padding: 24px;
+      margin-bottom: 20px;
+      backdrop-filter: blur(4px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      transition: all 0.3s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 40px rgba(31, 38, 135, 0.2);
+    }
+
+    .card h2 {
+      font-size: 28px;
+      margin: 0 0 16px 0;
+      color: #2f3542;
+      font-weight: 700;
+    }
+
+    .card h3 {
+      font-size: 20px;
+      margin: 0 0 12px 0;
+      color: #2f3542;
+      font-weight: 600;
+    }
+
+    .card h4 {
+      font-size: 16px;
+      margin: 0 0 12px 0;
+      color: #2f80ed;
+      font-weight: 600;
+    }
+
+    .grid {
+      display: grid;
+      gap: 20px;
+    }
+
+    .grid-cols-2 {
+      grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 8px;
+      border: 2px solid #dcdcdc;
+      margin-top: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      transition: all 0.3s ease;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #2f80ed;
+      box-shadow: 0 0 0 3px rgba(47, 128, 237, 0.1);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 100px;
+    }
+
+    .product-list {
+      display: grid;
+      gap: 20px;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    }
+
+    .product-card {
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+      display: flex;
+      flex-direction: column;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .product-card:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 16px 40px rgba(47, 128, 237, 0.25);
+    }
+
+    .product-image {
+      width: 100%;
+      height: 220px;
+      object-fit: cover;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      transition: transform 0.3s ease;
+    }
+
+    .product-card:hover .product-image {
+      transform: scale(1.05);
+    }
+
+    .product-info {
+      flex: 1;
+      padding: 16px;
+    }
+
+    .product-card h3 {
+      margin: 0 0 8px 0;
+      font-size: 18px;
+      color: #2f3542;
+      font-weight: 600;
+    }
+
+    .product-card p {
+      margin: 6px 0;
+      font-size: 13px;
+      color: #636e72;
+      line-height: 1.5;
+    }
+
+    .product-price {
+      font-size: 24px;
+      font-weight: 700;
+      color: #2f80ed;
+      margin: 12px 0;
+      letter-spacing: -0.5px;
+    }
+
+    .product-stock {
+      font-size: 12px;
+      color: #95a5a6;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin: 8px 0;
+    }
+
+    pre {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
     @keyframes scroll {
       0% { transform: translateX(100%); }
       100% { transform: translateX(-100%); }
     }
+
     @keyframes scroll-reverse {
       0% { transform: translateX(-100%); }
       100% { transform: translateX(100%); }
     }
-    @keyframes scroll-reverse {
-      0% { transform: translateX(-100%); }
-      100% { transform: translateX(100%); }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .card {
+      animation: fadeIn 0.4s ease;
     }
   </style>
 </head>
 <body>
-  <header>
-    <div class="container">
-      <h1>购物车演示系统</h1>
-      <p>包含注册/登录、商品搜索、购物车管理、管理员商品 CRUD 和用户购物车概览。</p>
-    </div>
-  </header>
   <div class="container" id="root"></div>
 
   <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
@@ -57,12 +284,12 @@
 
     // ============ UTILITIES ============
     const validation = {
-      username: (u) => u && u.trim().length >= 3 ? null : "用户名至少3字符",
-      password: (p) => p && p.length >= 6 ? null : "密码至少6字符",
-      email: (e) => !e || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) ? null : "邮箱格式无效",
-      positiveNumber: (n, fieldName = "数值") => {
+      username: (u) => u && u.trim().length >= 3 ? null : "Username must be at least 3 characters",
+      password: (p) => p && p.length >= 6 ? null : "Password must be at least 6 characters",
+      email: (e) => !e || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) ? null : "Invalid email format",
+      positiveNumber: (n, fieldName = "Value") => {
         const num = Number(n);
-        return !isNaN(num) && num > 0 ? null : `${fieldName}必须大于0`;
+        return !isNaN(num) && num > 0 ? null : `${fieldName} must be greater than 0`;
       }
     };
 
@@ -88,7 +315,7 @@
           }
           return await response.json();
         } catch (err) {
-          if (err.name === 'AbortError') throw new Error("请求超时，请检查网络连接");
+          if (err.name === 'AbortError') throw new Error("Request timeout. Please check your network connection");
           throw err;
         }
       }
@@ -183,17 +410,17 @@
     
     function Loading() {
       return <div style={{ textAlign: 'center', padding: '20px' }}>
-        <p>加载中...</p>
+        <p>Loading...</p>
         <div style={{ display: 'inline-block', borderRadius: '50%', border: '3px solid #2f80ed', borderTop: '3px solid transparent', width: '30px', height: '30px', animation: 'spin 0.6s linear infinite' }} />
       </div>;
     }
 
     function ErrorBoundary({ message, onRetry }) {
       return <div className="card" style={{ background: '#ffe0e0', borderLeft: '4px solid #eb5757' }}>
-        <h3 style={{ color: '#eb5757', margin: '0 0 10px 0' }}>⚠️ 错误</h3>
+        <h3 style={{ color: '#eb5757', margin: '0 0 10px 0' }}>⚠️ Error</h3>
         <p>{message}</p>
-        {onRetry && <button className="button" onClick={onRetry} style={{ marginRight: '10px' }}>重试</button>}
-        <button className="button secondary" onClick={() => window.location.reload()}>刷新页面</button>
+        {onRetry && <button className="button" onClick={onRetry} style={{ marginRight: '10px' }}>Retry</button>}
+        <button className="button secondary" onClick={() => window.location.reload()}>Refresh Page</button>
       </div>;
     }
 
@@ -213,16 +440,16 @@
         {product.image && <img src={product.image} alt={product.name} className="product-image" />}
         <div className="product-info">
           <h3>{product.name}</h3>
-          <p className="product-price">¥{product.price.toFixed(2)}</p>
-          <p className="product-stock">库存: {product.stock > 0 ? product.stock : <span style={{color: '#eb5757'}}>缺货</span>}</p>
+          <p className="product-price">${product.price.toFixed(2)}</p>
+          <p className="product-stock">Stock: {product.stock > 0 ? product.stock : <span style={{color: '#eb5757'}}>Out of Stock</span>}</p>
         </div>
         <button className="button" style={{ marginTop: 'auto', width: '100%' }} onClick={handleAdd} disabled={isLoading || product.stock === 0}>
-          {isLoading ? '添加中...' : product.stock === 0 ? '缺货' : '加入购物车'}
+          {isLoading ? 'Adding...' : product.stock === 0 ? 'Out of Stock' : 'Add to Cart'}
         </button>
         {showAdmin && (
           <div style={{ marginTop: 10, display: 'flex', gap: 8 }}>
-            <button className="button secondary" style={{ flex: 1 }} onClick={() => onEdit(product.id)}>编辑</button>
-            <button className="button danger" style={{ flex: 1 }} onClick={() => onDelete(product.id)}>删除</button>
+            <button className="button secondary" style={{ flex: 1 }} onClick={() => onEdit(product.id)}>Edit</button>
+            <button className="button danger" style={{ flex: 1 }} onClick={() => onDelete(product.id)}>Delete</button>
           </div>
         )}
       </div>;
@@ -244,11 +471,11 @@
       return <div className="card grid grid-cols-2" style={{ alignItems: 'center' }}>
         <div>
           <h3>{item.productName}</h3>
-          <p>单价: ¥{item.price.toFixed(2)}</p>
-          <p style={{ fontSize: '14px', color: '#666' }}>小计: ¥{(item.price * item.quantity).toFixed(2)}</p>
+          <p>Unit Price: ${item.price.toFixed(2)}</p>
+          <p style={{ fontSize: '14px', color: '#666' }}>Subtotal: ${(item.price * item.quantity).toFixed(2)}</p>
         </div>
         <div>
-          <label>数量</label>
+          <label>Quantity</label>
           <input 
             type="number" 
             value={item.quantity} 
@@ -258,7 +485,7 @@
             disabled={isLoading}
           />
           <button className="button danger" style={{ marginTop: 10, width: '100%' }} onClick={() => onRemove(item.productId)} disabled={isLoading}>
-            {isLoading ? '移除中...' : '移除'}
+            {isLoading ? 'Removing...' : 'Remove'}
           </button>
         </div>
       </div>;
@@ -266,23 +493,23 @@
 
     function CartOverview({ carts }) {
       return carts.length === 0 ? (
-        <div className="card"><p>暂无购物车数据。</p></div>
+        <div className="card"><p>No shopping cart data available.</p></div>
       ) : carts.map(userCart => (
         <div key={userCart.username} className="card" style={{ marginBottom: '15px', border: '2px solid #2f80ed' }}>
-          <h4 style={{ color: '#2f80ed', marginTop: 0 }}>用户: {userCart.username}</h4>
+          <h4 style={{ color: '#2f80ed', marginTop: 0 }}>User: {userCart.username}</h4>
           {userCart.items.length === 0 ? (
-            <p>购物车为空</p>
+            <p>Cart is empty</p>
           ) : (
             <div>
               {userCart.items.map(item => (
                 <div key={item.productId} style={{ padding: '8px 0', borderBottom: '1px solid #eee' }}>
                   <p style={{ margin: '4px 0' }}>
-                    <strong>{item.name}</strong> × {item.quantity} = ¥{(item.price * item.quantity).toFixed(2)}
+                    <strong>{item.name}</strong> × {item.quantity} = ${(item.price * item.quantity).toFixed(2)}
                   </p>
                 </div>
               ))}
               <div style={{ marginTop: '10px', paddingTop: '10px', borderTop: '2px solid #2f80ed' }}>
-                <strong>总计: ¥{userCart.items.reduce((sum, item) => sum + item.price * item.quantity, 0).toFixed(2)}</strong>
+                <strong>Total: ${userCart.items.reduce((sum, item) => sum + item.price * item.quantity, 0).toFixed(2)}</strong>
               </div>
             </div>
           )}
@@ -301,7 +528,7 @@
         search: '',
         cart: [],
         adminCarts: [],
-        message: '请先登录或注册。',
+        message: 'Please log in or register first.',
         loading: false,
         error: null
       });
@@ -336,7 +563,7 @@
           setState(prev => ({ ...prev, products: Array.isArray(data) ? data : [], loading: false }));
         } catch (err) {
           setState(prev => ({ ...prev, error: err.message, products: [], loading: false }));
-          setMessage(`加载商品失败: ${err.message}`, true);
+          setMessage(`Failed to load products: ${err.message}`, true);
         }
       }, []);
 
@@ -346,9 +573,9 @@
           const data = await api.getCart(state.token);
           setState(prev => ({ ...prev, cart: Array.isArray(data) ? data : [] }));
         } catch (err) {
-          console.error("加载购物车失败：", err);
+          console.error("Failed to load cart:", err);
           setState(prev => ({ ...prev, cart: [] }));
-          setMessage(`购物车加载失败: ${err.message}`, true);
+          setMessage(`Failed to load cart: ${err.message}`, true);
         }
       }, [state.token]);
 
@@ -358,7 +585,7 @@
           const data = await api.adminCarts(state.token);
           setState(prev => ({ ...prev, adminCarts: Array.isArray(data) ? data : [] }));
         } catch (err) {
-          console.error("加载管理员购物车失败：", err);
+          console.error("Failed to load admin carts:", err);
           setState(prev => ({ ...prev, adminCarts: [] }));
         }
       }, [state.token, state.role]);
@@ -374,21 +601,21 @@
           const data = await api.register({ username: authForm.regUser.trim(), password: authForm.regPass });
           setState(prev => ({ ...prev, loading: false }));
           if (data.success) {
-            setMessage('注册成功！请登录。');
+            setMessage('Registration successful! Please log in.');
             setAuthForm({ ...authForm, regUser: '', regPass: '' });
           } else {
-            setMessage(data.message || '注册失败', true);
+            setMessage(data.message || 'Registration failed', true);
           }
         } catch (err) {
           setState(prev => ({ ...prev, loading: false }));
-          setMessage(`注册错误: ${err.message}`, true);
+          setMessage(`Registration error: ${err.message}`, true);
         }
       };
 
       const handleLogin = async () => {
         const userErr = validation.username(authForm.loginUser);
         if (userErr) return setMessage(userErr, true);
-        if (!authForm.loginPass) return setMessage('密码不能为空', true);
+        if (!authForm.loginPass) return setMessage('Password cannot be empty', true);
 
         setState(prev => ({ ...prev, loading: true }));
         try {
@@ -402,14 +629,14 @@
               role: data.role,
               view: 'products'
             }));
-            setMessage('登录成功！');
+            setMessage('Login successful!');
             setAuthForm({ loginUser: '', loginPass: '', regUser: '', regPass: '' });
           } else {
-            setMessage(data.message || '登录失败', true);
+            setMessage(data.message || 'Login failed', true);
           }
         } catch (err) {
           setState(prev => ({ ...prev, loading: false }));
-          setMessage(`登录错误: ${err.message}`, true);
+          setMessage(`Login error: ${err.message}`, true);
         }
       };
 
@@ -420,15 +647,15 @@
 
       const addToCart = async (productId, quantity) => {
         if (!state.token) {
-          setMessage('请先登录再加入购物车。', true);
+          setMessage('Please log in first before adding to cart.', true);
           return;
         }
         try {
           const data = await api.addCart(state.token, { productId, quantity });
-          setMessage(data.message || '已加入购物车');
+          setMessage(data.message || 'Added to cart');
           await loadCart();
         } catch (err) {
-          setMessage(`加入购物车失败: ${err.message}`, true);
+          setMessage(`Failed to add to cart: ${err.message}`, true);
         }
       };
 
@@ -436,28 +663,28 @@
         if (quantity < 1) return;
         try {
           const data = await api.updateCart(state.token, { productId, quantity });
-          setMessage(data.message || '购物车已更新');
+          setMessage(data.message || 'Cart updated');
           await loadCart();
         } catch (err) {
-          setMessage(`更新购物车失败: ${err.message}`, true);
+          setMessage(`Failed to update cart: ${err.message}`, true);
         }
       };
 
       const removeCartItem = async (productId) => {
-        if (!confirm('确认移除该商品？')) return;
+        if (!confirm('Are you sure you want to remove this item?')) return;
         try {
           const data = await api.removeCart(state.token, { productId });
-          setMessage(data.message || '商品已移除');
+          setMessage(data.message || 'Item removed');
           await loadCart();
         } catch (err) {
-          setMessage(`移除商品失败: ${err.message}`, true);
+          setMessage(`Failed to remove item: ${err.message}`, true);
         }
       };
 
       const createProduct = async () => {
-        const nameErr = !newProduct.name ? "商品名称不能为空" : null;
-        const priceErr = validation.positiveNumber(newProduct.price, "价格");
-        const stockErr = validation.positiveNumber(newProduct.stock, "库存");
+        const nameErr = !newProduct.name ? "Product name cannot be empty" : null;
+        const priceErr = validation.positiveNumber(newProduct.price, "Price");
+        const stockErr = validation.positiveNumber(newProduct.stock, "Stock");
         
         if (nameErr || priceErr || stockErr) {
           return setMessage(nameErr || priceErr || stockErr, true);
@@ -473,31 +700,31 @@
           });
           setState(prev => ({ ...prev, loading: false }));
           if (data.success) {
-            setMessage('商品已添加');
+            setMessage('Product added');
             setNewProduct({ name: '', description: '', price: '', stock: '' });
             await loadProducts(state.search);
           }
         } catch (err) {
           setState(prev => ({ ...prev, loading: false }));
-          setMessage(`添加商品失败: ${err.message}`, true);
+          setMessage(`Failed to add product: ${err.message}`, true);
         }
       };
 
       const updateProduct = async (id) => {
-        const name = prompt('请输入新名称');
+        const name = prompt('Enter new name');
         if (!name) return;
-        const description = prompt('请输入新描述（留空则保持不变）') || undefined;
-        const price = prompt('请输入新价格（留空则保持不变）');
-        const stock = prompt('请输入新库存（留空则保持不变）');
+        const description = prompt('Enter new description (leave blank to keep unchanged)') || undefined;
+        const price = prompt('Enter new price (leave blank to keep unchanged)');
+        const stock = prompt('Enter new stock (leave blank to keep unchanged)');
 
         const updates = { ...(name && { name }), description };
         if (price) {
-          const priceErr = validation.positiveNumber(price, "价格");
+          const priceErr = validation.positiveNumber(price, "Price");
           if (priceErr) return setMessage(priceErr, true);
           updates.price = price;
         }
         if (stock) {
-          const stockErr = validation.positiveNumber(stock, "库存");
+          const stockErr = validation.positiveNumber(stock, "Stock");
           if (stockErr) return setMessage(stockErr, true);
           updates.stock = stock;
         }
@@ -505,22 +732,22 @@
         try {
           const data = await api.updateProduct(state.token, id, updates);
           if (data.success) {
-            setMessage('商品已更新');
+            setMessage('Product updated');
             await loadProducts(state.search);
           }
         } catch (err) {
-          setMessage(`更新商品失败: ${err.message}`, true);
+          setMessage(`Failed to update product: ${err.message}`, true);
         }
       };
 
       const deleteProduct = async (id) => {
-        if (!confirm('确认删除该商品？')) return;
+        if (!confirm('Are you sure you want to delete this product?')) return;
         try {
           const data = await api.deleteProduct(state.token, id);
-          setMessage(data.message || '商品已删除');
+          setMessage(data.message || 'Product deleted');
           await loadProducts(state.search);
         } catch (err) {
-          setMessage(`删除商品失败: ${err.message}`, true);
+          setMessage(`Failed to delete product: ${err.message}`, true);
         }
       };
 
@@ -533,19 +760,34 @@
           view: 'home',
           cart: [],
           adminCarts: [],
-          message: '已登出'
+          message: 'Logged out'
         }));
       };
 
       const renderProducts = () => (
         <div>
           <div className="card">
-            <h2>商品目录</h2>
-            <input placeholder="搜索商品名称或描述" value={state.search} onChange={(e) => handleSearch(e.target.value)} />
+            <h2>Product Catalog</h2>
+            <div style={{ position: 'relative', marginTop: '16px' }}>
+              <input 
+                placeholder="🔍 Search products by name or description..." 
+                value={state.search} 
+                onChange={(e) => handleSearch(e.target.value)} 
+                style={{
+                  width: '100%',
+                  padding: '14px 18px',
+                  borderRadius: '10px',
+                  border: '2px solid #dcdcdc',
+                  fontSize: '15px',
+                  transition: 'all 0.3s ease',
+                  background: 'rgba(245, 247, 250, 0.5)'
+                }}
+              />
+            </div>
           </div>
           {state.loading && <Loading />}
           {state.error && <ErrorBoundary message={state.error} onRetry={() => loadProducts(state.search)} />}
-          {state.products.length === 0 && !state.loading && !state.error && <div className="card"><p>未找到商品。</p></div>}
+          {state.products.length === 0 && !state.loading && !state.error && <div className="card"><p style={{ textAlign: 'center', color: '#95a5a6' }}>No products found. Try a different search.</p></div>}
           <div className="product-list">
             {state.products.map(product => (
               <ProductCard 
@@ -564,11 +806,14 @@
       const renderCart = () => {
         const total = state.cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
         return <div>
-          <div className="card"><h2>我的购物车</h2></div>
+          <div className="card"><h2>🛒 My Shopping Cart</h2></div>
           {state.cart.length === 0 ? (
-            <div className="card"><p>购物车为空。</p></div>
+            <div className="card" style={{ textAlign: 'center', padding: '40px 20px' }}>
+              <p style={{ fontSize: '16px', color: '#95a5a6', margin: '0' }}>Your cart is empty</p>
+              <p style={{ fontSize: '12px', color: '#bdc3c7', margin: '8px 0 0 0' }}>Add some products to get started</p>
+            </div>
           ) : (
-            <>
+            <div>
               {state.cart.map(item => (
                 <CartItemRow 
                   key={item.productId} 
@@ -577,8 +822,15 @@
                   onRemove={removeCartItem}
                 />
               ))}
-              <div className="card"><h3>总计: ¥{total.toFixed(2)}</h3></div>
-            </>
+              <div className="card" style={{ background: 'linear-gradient(135deg, rgba(47, 128, 237, 0.1) 0%, rgba(45, 156, 219, 0.1) 100%)', border: '2px solid rgba(47, 128, 237, 0.2)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '20px' }}>
+                  <div>
+                    <p style={{ color: '#95a5a6', margin: '0', fontSize: '14px', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: '600' }}>Order Total</p>
+                  </div>
+                  <h3 style={{ margin: '0', fontSize: '32px', color: '#2f80ed', fontWeight: '700' }}>${total.toFixed(2)}</h3>
+                </div>
+              </div>
+            </div>
           )}
         </div>;
       };
@@ -586,16 +838,26 @@
       const renderProfile = () => (
         <div>
           <div className="card">
-            <h2>个人资料</h2>
-            <p><strong>用户名:</strong> {state.username}</p>
-            <p><strong>角色:</strong> {state.role === 'admin' ? '管理员' : '普通用户'}</p>
-            <button className="button secondary" onClick={() => setState(prev => ({ ...prev, view: 'products' }))} style={{ marginRight: '10px' }}>返回商品</button>
-            <button className="button danger" onClick={logout}>登出</button>
+            <h2>👤 User Profile</h2>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '20px', marginTop: '20px' }}>
+              <div style={{ background: 'linear-gradient(135deg, rgba(47, 128, 237, 0.1) 0%, rgba(45, 156, 219, 0.1) 100%)', padding: '20px', borderRadius: '10px', border: '2px solid rgba(47, 128, 237, 0.2)' }}>
+                <p style={{ color: '#95a5a6', margin: '0 0 8px 0', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: '600' }}>Username</p>
+                <p style={{ margin: '0', fontSize: '20px', fontWeight: '700', color: '#2f3542' }}>{state.username}</p>
+              </div>
+              <div style={{ background: 'linear-gradient(135deg, rgba(101, 84, 192, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%)', padding: '20px', borderRadius: '10px', border: '2px solid rgba(101, 84, 192, 0.2)' }}>
+                <p style={{ color: '#95a5a6', margin: '0 0 8px 0', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: '600' }}>Account Type</p>
+                <p style={{ margin: '0', fontSize: '20px', fontWeight: '700', color: state.role === 'admin' ? '#667eea' : '#2f80ed' }}>{state.role === 'admin' ? '👑 Administrator' : '👤 User'}</p>
+              </div>
+            </div>
+            <div style={{ marginTop: '30px', display: 'flex', gap: '12px' }}>
+              <button className="button secondary" onClick={() => setState(prev => ({ ...prev, view: 'products' }))}>← Back to Products</button>
+              <button className="button danger" onClick={logout}>Logout</button>
+            </div>
           </div>
 
           {state.role === 'admin' && (
             <div className="card">
-              <h3>所有用户购物车概览</h3>
+              <h3>📊 All User Shopping Carts Overview</h3>
               {state.loading ? <Loading /> : <CartOverview carts={state.adminCarts} />}
             </div>
           )}
@@ -605,20 +867,20 @@
       const renderAdmin = () => (
         <div>
           <div className="card">
-            <h2>管理员面板</h2>
-            <p>管理商品和查看所有用户购物车。</p>
+            <h2>⚙️ Admin Control Panel</h2>
+            <p style={{ color: '#636e72', marginBottom: '0' }}>Manage products and view all user shopping carts in one place</p>
           </div>
-          <div className="card grid grid-cols-2">
-            <div>
-              <h3>新增商品</h3>
-              <input placeholder="名称*" value={newProduct.name} onChange={(e) => setNewProduct(prev => ({ ...prev, name: e.target.value }))} />
-              <textarea placeholder="描述" value={newProduct.description} onChange={(e) => setNewProduct(prev => ({ ...prev, description: e.target.value }))} />
-              <input placeholder="价格*" type="number" min="0" value={newProduct.price} onChange={(e) => setNewProduct(prev => ({ ...prev, price: e.target.value }))} />
-              <input placeholder="库存*" type="number" min="0" value={newProduct.stock} onChange={(e) => setNewProduct(prev => ({ ...prev, stock: e.target.value }))} />
-              <button className="button" onClick={createProduct} disabled={state.loading}>{state.loading ? '添加中...' : '添加商品'}</button>
+          <div className="grid grid-cols-2">
+            <div className="card">
+              <h3>➕ Add New Product</h3>
+              <input placeholder="Product Name*" value={newProduct.name} onChange={(e) => setNewProduct(prev => ({ ...prev, name: e.target.value }))} />
+              <textarea placeholder="Description (optional)" value={newProduct.description} onChange={(e) => setNewProduct(prev => ({ ...prev, description: e.target.value }))} style={{ marginTop: '8px' }}></textarea>
+              <input placeholder="Price*" type="number" min="0" step="0.01" value={newProduct.price} onChange={(e) => setNewProduct(prev => ({ ...prev, price: e.target.value }))} style={{ marginTop: '8px' }} />
+              <input placeholder="Stock Quantity*" type="number" min="0" value={newProduct.stock} onChange={(e) => setNewProduct(prev => ({ ...prev, stock: e.target.value }))} style={{ marginTop: '8px' }} />
+              <button className="button" onClick={createProduct} disabled={state.loading} style={{ marginTop: '20px', width: '100%' }}>{state.loading ? '⏳ Adding...' : '✓ Add Product'}</button>
             </div>
-            <div>
-              <h3>所有用户购物车</h3>
+            <div className="card">
+              <h3>📦 All User Shopping Carts</h3>
               {state.loading ? <Loading /> : <CartOverview carts={state.adminCarts} />}
             </div>
           </div>
@@ -642,33 +904,46 @@
           </div>
         );
 
-        return <div style={{ minHeight: '100vh', background: 'linear-gradient(to bottom, black, #008080)', padding: '20px' }}>
-          {renderMarquee(watches, 50)}
-          {renderMarquee(bags, 60, true)}
-          {renderMarquee(books, 70)}
-          
-          <div style={{ marginTop: '40px', display: 'flex', justifyContent: 'center', gap: '40px', flexWrap: 'wrap' }}>
-            <div style={{ background: 'rgba(255, 255, 255, 0.9)', padding: '20px', borderRadius: '10px', width: '300px' }}>
-              <h3 style={{ color: 'black', marginTop: 0 }}>注册</h3>
-              <input placeholder="用户名 (3字符以上)" value={authForm.regUser} onChange={(e) => setAuthForm(prev => ({ ...prev, regUser: e.target.value }))} style={{ width: '100%', padding: '10px', marginBottom: '10px', borderRadius: '5px', border: '1px solid #ccc', boxSizing: 'border-box' }} />
-              <input type="password" placeholder="密码 (6字符以上)" value={authForm.regPass} onChange={(e) => setAuthForm(prev => ({ ...prev, regPass: e.target.value }))} style={{ width: '100%', padding: '10px', marginBottom: '10px', borderRadius: '5px', border: '1px solid #ccc', boxSizing: 'border-box' }} />
-              <button className="button" onClick={handleRegister} disabled={state.loading} style={{ width: '100%', background: '#2f80ed', color: 'white', border: 'none', padding: '10px', borderRadius: '5px', cursor: 'pointer' }}>
-                {state.loading ? '注册中...' : '注册'}
-              </button>
-            </div>
-            <div style={{ background: 'rgba(255, 255, 255, 0.9)', padding: '20px', borderRadius: '10px', width: '300px' }}>
-              <h3 style={{ color: 'black', marginTop: 0 }}>登录</h3>
-              <input placeholder="用户名" value={authForm.loginUser} onChange={(e) => setAuthForm(prev => ({ ...prev, loginUser: e.target.value }))} style={{ width: '100%', padding: '10px', marginBottom: '10px', borderRadius: '5px', border: '1px solid #ccc', boxSizing: 'border-box' }} />
-              <input type="password" placeholder="密码" value={authForm.loginPass} onChange={(e) => setAuthForm(prev => ({ ...prev, loginPass: e.target.value }))} style={{ width: '100%', padding: '10px', marginBottom: '10px', borderRadius: '5px', border: '1px solid #ccc', boxSizing: 'border-box' }} />
-              <button className="button" onClick={handleLogin} disabled={state.loading} style={{ width: '100%', background: '#2f80ed', color: 'white', border: 'none', padding: '10px', borderRadius: '5px', cursor: 'pointer' }}>
-                {state.loading ? '登录中...' : '登录'}
-              </button>
-            </div>
+        return <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%)', padding: '40px 20px', position: 'relative', overflow: 'hidden' }}>
+          <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.1, pointerEvents: 'none' }}>
+            {renderMarquee(watches, 50)}
+            {renderMarquee(bags, 60, true)}
+            {renderMarquee(books, 70)}
           </div>
           
-          <div style={{ marginTop: '20px', textAlign: 'center', color: 'white', fontSize: '16px' }}>
-            <strong>提示:</strong> 管理员账号: <code>admin</code> / <code>admin123</code><br/>
-            {state.message && <span style={{ background: state.error ? '#eb5757' : '#2f80ed', padding: '8px 12px', borderRadius: '4px', display: 'inline-block', marginTop: '10px' }}>{state.message}</span>}
+          <div style={{ position: 'relative', zIndex: 10 }}>
+            <div style={{ textAlign: 'center', marginBottom: '50px' }}>
+              <h1 style={{ fontSize: '48px', color: 'white', margin: '0 0 20px 0', fontWeight: '700', letterSpacing: '-1px', textShadow: '0 4px 20px rgba(0,0,0,0.2)' }}>Welcome to ShopHub</h1>
+              <p style={{ fontSize: '18px', color: 'rgba(255,255,255,0.9)', margin: '0', fontWeight: '300', letterSpacing: '0.5px' }}>Discover amazing products and manage your shopping experience</p>
+            </div>
+            
+            <div style={{ marginTop: '40px', display: 'flex', justifyContent: 'center', gap: '30px', flexWrap: 'wrap', maxWidth: '900px', margin: '40px auto 0' }}>
+              <div style={{ background: 'rgba(255, 255, 255, 0.95)', padding: '32px', borderRadius: '16px', width: '350px', backdropFilter: 'blur(10px)', boxShadow: '0 20px 60px rgba(0, 0, 0, 0.2)', border: '1px solid rgba(255, 255, 255, 0.3)' }}>
+                <h3 style={{ color: '#2f80ed', marginTop: 0, fontSize: '24px', fontWeight: '700', letterSpacing: '-0.5px' }}>Create Account</h3>
+                <p style={{ color: '#636e72', fontSize: '13px', marginBottom: '20px' }}>Join us and start shopping today</p>
+                <input placeholder="Username (at least 3 characters)" value={authForm.regUser} onChange={(e) => setAuthForm(prev => ({ ...prev, regUser: e.target.value }))} style={{ width: '100%', padding: '12px 16px', marginBottom: '12px', borderRadius: '8px', border: '2px solid #dcdcdc', fontSize: '14px', boxSizing: 'border-box', fontFamily: 'inherit', transition: 'all 0.3s ease' }} />
+                <input type="password" placeholder="Password (at least 6 characters)" value={authForm.regPass} onChange={(e) => setAuthForm(prev => ({ ...prev, regPass: e.target.value }))} style={{ width: '100%', padding: '12px 16px', marginBottom: '20px', borderRadius: '8px', border: '2px solid #dcdcdc', fontSize: '14px', boxSizing: 'border-box', fontFamily: 'inherit', transition: 'all 0.3s ease' }} />
+                <button className="button" onClick={handleRegister} disabled={state.loading} style={{ width: '100%', padding: '12px', fontSize: '14px', fontWeight: '600' }}>
+                  {state.loading ? 'Registering...' : 'Register'}
+                </button>
+              </div>
+              <div style={{ background: 'rgba(255, 255, 255, 0.95)', padding: '32px', borderRadius: '16px', width: '350px', backdropFilter: 'blur(10px)', boxShadow: '0 20px 60px rgba(0, 0, 0, 0.2)', border: '1px solid rgba(255, 255, 255, 0.3)' }}>
+                <h3 style={{ color: '#2f80ed', marginTop: 0, fontSize: '24px', fontWeight: '700', letterSpacing: '-0.5px' }}>Sign In</h3>
+                <p style={{ color: '#636e72', fontSize: '13px', marginBottom: '20px' }}>Access your account and continue shopping</p>
+                <input placeholder="Username" value={authForm.loginUser} onChange={(e) => setAuthForm(prev => ({ ...prev, loginUser: e.target.value }))} style={{ width: '100%', padding: '12px 16px', marginBottom: '12px', borderRadius: '8px', border: '2px solid #dcdcdc', fontSize: '14px', boxSizing: 'border-box', fontFamily: 'inherit', transition: 'all 0.3s ease' }} />
+                <input type="password" placeholder="Password" value={authForm.loginPass} onChange={(e) => setAuthForm(prev => ({ ...prev, loginPass: e.target.value }))} style={{ width: '100%', padding: '12px 16px', marginBottom: '20px', borderRadius: '8px', border: '2px solid #dcdcdc', fontSize: '14px', boxSizing: 'border-box', fontFamily: 'inherit', transition: 'all 0.3s ease' }} />
+                <button className="button" onClick={handleLogin} disabled={state.loading} style={{ width: '100%', padding: '12px', fontSize: '14px', fontWeight: '600' }}>
+                  {state.loading ? 'Logging in...' : 'Login'}
+                </button>
+              </div>
+            </div>
+            
+            <div style={{ marginTop: '40px', textAlign: 'center' }}>
+              <div style={{ background: 'rgba(255, 255, 255, 0.15)', padding: '16px 24px', borderRadius: '12px', display: 'inline-block', backdropFilter: 'blur(10px)', border: '1px solid rgba(255, 255, 255, 0.2)' }}>
+                <p style={{ color: 'rgba(255, 255, 255, 0.9)', margin: 0, fontSize: '14px', fontWeight: '500' }}><strong>Demo Account:</strong> <code style={{ background: 'rgba(0, 0, 0, 0.2)', padding: '4px 8px', borderRadius: '4px', fontFamily: 'monospace' }}>admin</code> / <code style={{ background: 'rgba(0, 0, 0, 0.2)', padding: '4px 8px', borderRadius: '4px', fontFamily: 'monospace' }}>admin123</code></p>
+              </div>
+              {state.message && <div style={{ background: state.error ? 'rgba(235, 87, 87, 0.2)' : 'rgba(47, 128, 237, 0.2)', padding: '12px 20px', borderRadius: '8px', display: 'inline-block', marginTop: '16px', border: `1px solid ${state.error ? 'rgba(235, 87, 87, 0.5)' : 'rgba(47, 128, 237, 0.5)'}`, color: 'white', backdropFilter: 'blur(10px)' }}>{state.message}</div>}
+            </div>
           </div>
         </div>;
       };
@@ -676,11 +951,11 @@
       return <div>
         <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
         <div className="nav">
-          <button className="button" onClick={() => setState(prev => ({ ...prev, view: 'home' }))}>首页</button>
-          <button className="button" onClick={() => setState(prev => ({ ...prev, view: 'products' }))}>商品</button>
-          <button className="button" onClick={() => setState(prev => ({ ...prev, view: 'cart' }))}>购物车</button>
-          <button className="button" onClick={() => setState(prev => ({ ...prev, view: 'profile' }))}>资料</button>
-          {state.role === 'admin' && <button className="button" onClick={() => setState(prev => ({ ...prev, view: 'admin' }))}>管理</button>}
+          <button className="button" onClick={() => setState(prev => ({ ...prev, view: 'home' }))}>Home</button>
+          <button className="button" onClick={() => setState(prev => ({ ...prev, view: 'products' }))}>Products</button>
+          <button className="button" onClick={() => setState(prev => ({ ...prev, view: 'cart' }))}>Cart</button>
+          <button className="button" onClick={() => setState(prev => ({ ...prev, view: 'profile' }))}>Profile</button>
+          {state.role === 'admin' && <button className="button" onClick={() => setState(prev => ({ ...prev, view: 'admin' }))}>Admin</button>}
         </div>
 
         {state.view === 'home' && renderHome()}

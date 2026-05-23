@@ -1,0 +1,91 @@
+
+
+Core Features
+
+1. 🔐 User Authentication System
+ JWT‑based authentication  
+Secure password hashing  
+Role‑based access control (regular users vs. administrators)  
+ Automatic token expiration and renewal  
+
+2. 📱 Responsive UI Design
+Material Design–inspired interface  
+CSS3 animations for enhanced user experience  
+
+3. 🛍️ Product Management System
+Real‑time product search  
+Inventory management  
+Full CRUD operations for products  
+Price management  
+
+4. 🛒 Intelligent Shopping Cart
+Cart data stored on the server in real time  
+ Support for increasing/decreasing item quantities  
+Stock validation before adding items  
+Persistent cart data for logged‑in users  
+
+5. 👥 User Experience Enhancements
+ Single‑Page Application (SPA)  
+ React Hooks for complex state management  
+ Friendly error messages and exception handling  
+ Loading indicators and status feedback  
+
+6. 📊 Database
+JSON‑file–based storage  
+Automatic file write‑back after each operation  
+Automatic loading of historical data on server startup  
+
+
+
+
+
+ Frontend
+ **React 18**  Modern frontend framework  
+ **Babel**  JSX compilation  
+ **CSS3**  Styling and animations  
+ **Fetch API**  Native HTTP requests  
+
+ Backend
+ **Node.js + Express**  Backend framework  
+ **JWT**  Secure token‑based authentication  
+ **bcrypt**  Password hashing  
+ **CORS**  Cross‑origin resource sharing  
+ **Body Parser**  Request body parsing  
+
+
+
+
+ **Regular Users**
+ Create an account or log in  
+ Browse all products or search specific items  
+ Add items to the shopping cart with chosen quantities  
+ Modify quantities or remove items  
+
+ **Administrators**
+ Log in with admin credentials  
+ Add, edit, or delete products  
+ Update product stock levels  
+ View all users’ shopping cart status  
+
+
+
+Installation & Running the Project
+
+bash
+npm install
+
+
+Start the server:
+
+bash
+npm start
+
+or
+
+bash
+node server.js
+
+
+Then visit:
+http://localhost:3000 to start using the system.
+
